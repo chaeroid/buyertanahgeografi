@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GeoRescue: Mission Earth</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#0a1a33;--p:#102a4c;--p2:#17386a;--ln:#2a4d85;--tx:#eaf1fb;--mu:#9db3d3;--or:#ff8a1f;--bl:#3b9cff;--ok:#3fb6a8;--y:#e8c547;--rd:#e5484d;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(circle at 20% 0,#12356a,#0a1a33 60%);color:var(--tx);font:15px/1.5 "Trebuchet MS","Segoe UI",system-ui,sans-serif;min-height:100vh}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:.2em 0}
+h1{font-size:clamp(34px,7vw,64px);line-height:1.05}h2{font-size:24px}h3{font-size:17px;color:#fff}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:10px 16px;background:var(--p2);color:var(--tx);border:1px solid var(--ln)}
+button:hover{border-color:var(--bl)}button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+button.pr{background:var(--or);color:#1a0f00;font-weight:700;border-color:var(--or)}button:disabled{opacity:.4;cursor:not-allowed}
+.w{max-width:1100px;margin:0 auto;padding:16px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--ln);padding:10px 16px;background:#0a1a33cc;position:sticky;top:0;z-index:5}
+.top b{font-family:Georgia,serif;font-size:18px;margin-right:auto}.top b i{color:var(--or);font-style:normal}
+.card{background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:14px;margin:10px 0}
+.g{display:grid;gap:12px}.g2{grid-template-columns:1.4fr 1fr}.g3{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+@media(max-width:760px){.g2{grid-template-columns:1fr}}
+.mu{color:var(--mu);font-size:13px}.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:var(--p2);border:1px solid var(--ln)}
+.bar{height:12px;background:#07142a;border-radius:99px;overflow:hidden;border:1px solid var(--ln)}.bar>i{display:block;height:100%;background:var(--bl);transition:width .9s}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 5px;border-bottom:1px solid var(--ln);text-align:left}
+select,textarea{width:100%;background:#07142a;color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:7px;font:inherit}
+input[type=range]{width:100%;accent-color:var(--or)}
+svg.map{width:100%;height:auto;background:#0d2a52;border-radius:10px;border:1px solid var(--ln)}
+svg.map polygon{stroke:#0a1a33;stroke-width:3;cursor:pointer;transition:fill .4s}svg.map polygon:hover{stroke:var(--or)}
+.hero{text-align:center;padding:40px 10px}.hero p{max-width:640px;margin:12px auto;color:var(--mu)}
+.sel{outline:2px solid var(--or)}.lock{opacity:.45}
+.rd{border-left:4px solid var(--rd)}
+.modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}.modal>div{max-width:560px;max-height:90vh;overflow:auto;background:var(--p);border:1px solid var(--ln);border-radius:12px;padding:18px}
+.big{font-size:44px;font-family:Georgia,serif;color:var(--or)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div id="app"></div>
+<script>
+const CL=['Rendah','Sedang','Tinggi','Sangat tinggi'],CC=['#3fb6a8','#e8c547','#f08a24','#e5484d'];
+const POLY=['10,10 200,15 190,135 10,125','200,15 390,10 390,115 190,135','10,125 190,135 210,245 10,250','190,135 390,115 390,250 210,245'];
+const LV=[
+{n:'Flood Alert: The Rising Water',h:'Banjir',loc:'Wilayah Delta',f:'f',badge:'Flood Management Specialist',
+ story:'Curah hujan Delta meningkat beberapa hari. Muka air sungai utama naik dan permukiman berada di sekitar daerah aliran sungai. Susun analisis risiko dan prioritas penanganan.',
+ data:'Hujan 3 hari: 180 mm (sangat lebat). Sungai utama mengalir dari timur laut ke muara selatan.',
+ hint:'Dataran rendah dekat sungai dan muara menampung air dari hulu. Perhatikan juga kelompok lansia dan klinik.',
+ R:[['Tepi Sungai Utara',5,18,4,2,'Dataran banjir, elevasi 3 m, tepi sungai, banyak lansia, permukiman semi permanen.'],['Bukit Timur',2,6,2,4,'Elevasi 45 m, lahan hijau, jalan akses baik, penduduk sedikit.'],['Muara Selatan',5,22,4,1,'Elevasi 1 m, muara, pasang laut menahan aliran sungai, klinik terbatas.'],['Kota Barat',3,30,3,4,'Elevasi 12 m, drainase cukup, banyak lahan terbangun yang mengurangi resapan.']],
+ D:[['Sekolah di tepi sungai, 600 orang',5,.2,'Terlalu dekat sungai dan berada di dataran banjir: tidak aman.'],['Gedung olahraga di elevasi 20 m, 800 orang',12,1,'Aman dari genangan, kapasitas memadai, akses jalan baik.'],['Tenda di lapangan dekat muara',8,.3,'Muara berelevasi rendah dan terdampak pasang: berisiko tergenang.']],dq:'Pilih lokasi pengungsian'},
+{n:'Landslide Warning: The Unstable Slope',h:'Tanah longsor',loc:'Hilltown',f:'l',badge:'Landslide Investigator',
+ story:'Hilltown berbukit dengan permukiman di sekitar lereng. Hujan berkepanjangan meningkatkan kekhawatiran. Tentukan kawasan rentan dan prioritas pemantauan.',
+ data:'Hujan 5 hari: 260 mm. Tanah dominan lempung pelapuk. Peta kemiringan lereng tersedia.',
+ hint:'Lereng curam + tanah lempung jenuh air + lahan terbuka mudah bergerak. Lembah datar relatif stabil.',
+ R:[['Lereng Barat',5,9,4,2,'Kemiringan 40 derajat, lahan terbuka bekas kebun, tanah lempung, retakan tanah.'],['Lereng Utara',4,12,3,2,'Kemiringan 30 derajat, campuran kebun dan hutan, akar pohon menahan sebagian tanah.'],['Lembah Tengah',2,25,3,4,'Dataran datar, drainase baik, penduduk terpadat.'],['Puncak Timur',3,4,2,1,'Kemiringan 25 derajat, hutan lindung, dusun kecil tanpa fasilitas.']],
+ D:[['Sensor curah hujan dan patroli warga di lereng barat dan utara',10,1,'Pemantauan terfokus pada lereng curam sesuai karakter fisik wilayah.'],['Pemantauan merata di semua wilayah',15,.5,'Sumber daya tersebar, kawasan paling rentan kurang terawasi.'],['Pemantauan hanya di lembah padat',8,.2,'Kepadatan tinggi, tetapi bahaya longsor di lembah rendah.']],dq:'Pilih program pemantauan'},
+{n:'Earthquake Response: The Shaking City',h:'Gempa bumi',loc:'Metro City',f:'q',badge:'Earthquake Response Planner',
+ story:'Gempa terjadi di Metro City. Beberapa fasilitas terganggu dan masyarakat membutuhkan informasi dan bantuan. Susun prioritas berdasarkan kerentanan dan kondisi infrastruktur.',
+ data:'Gempa M6,0 (skenario). Beberapa jalan utama retak. Dua rumah sakit beroperasi terbatas.',
+ hint:'Bangunan tua tanpa struktur tahan gempa dan kepadatan tinggi meningkatkan kerentanan. Kapasitas kesehatan menentukan pemulihan.',
+ R:[['Distrik Tua',4,40,5,2,'Bangunan tua tanpa struktur tahan gempa, gang sempit, banyak lansia.'],['Pusat Bisnis',4,35,3,4,'Gedung bertingkat modern, dua rumah sakit besar, jalan lebar.'],['Pesisir Padat',4,50,4,2,'Tanah aluvial lunak, permukiman padat, klinik kecil.'],['Kawasan Modern',3,20,2,5,'Bangunan standar tahan gempa, fasilitas kesehatan lengkap.']],
+ D:[['Pos kesehatan darurat di Distrik Tua dan Pesisir Padat',15,1,'Layanan menuju kelompok paling rentan dengan kapasitas rendah.'],['Tambah staf di Pusat Bisnis',12,.4,'Kawasan sudah berkapasitas tinggi, manfaat marjinal kecil.'],['Penyuluhan umum lewat media sosial saja',6,.3,'Informasi penting, tetapi tidak menambah layanan kesehatan.']],dq:'Pilih strategi layanan kesehatan'},
+{n:'Volcanic Alert: The Living Mountain',h:'Gunung api',loc:'Gunung Aruna',f:'v',badge:'Volcano Risk Analyst',
+ story:'Gunung Aruna menunjukkan peningkatan aktivitas dalam skenario simulasi. Permukiman berada pada zona bahaya berbeda. Pahami zonasi dan susun prioritas kesiapsiagaan.',
+ data:'Status skenario: Siaga. Zona KRB III paling dekat kawah, KRB I paling jauh. Lembah sungai adalah jalur aliran lahar.',
+ hint:'Semakin dekat kawah, bahaya makin tinggi. Jangan lupa lembah sungai sebagai jalur lahar, walau jauh dari kawah.',
+ R:[['KRB III Lereng Atas',5,3,4,1,'Dekat kawah, jalur awan panas dan lontaran, dusun kecil.'],['KRB II Lereng Tengah',4,14,3,2,'Dapat terdampak awan panas dan hujan abu lebat.'],['KRB I Kaki Gunung',2,28,3,3,'Terutama terdampak hujan abu dan banjir lahar, jalan evakuasi baik.'],['Lembah Sungai Lahar',4,10,4,2,'Jalur aliran lahar dingin saat hujan, permukiman di bantaran.']],
+ D:[['Informasi zonasi lewat sirene dan radio ke KRB III, KRB II, lembah',12,1,'Sesuai zonasi bahaya dan informasi otoritas.'],['Informasi hanya ke KRB I yang padat',8,.3,'Wilayah dengan bahaya tertinggi justru terlewat.'],['Sebarkan informasi tanpa membedakan zona',6,.5,'Jangkauan luas, tetapi pesan tidak sesuai tingkat ancaman.']],dq:'Pilih prioritas penyebaran informasi'},
+{n:'Final Mission: Save the Region',h:'Bencana terpadu',loc:'Newland',f:'fl',badge:'Disaster Management Expert',
+ story:'Newland menghadapi situasi kompleks: hujan tinggi, sungai meningkat, dan kerentanan antarkawasan berbeda. Pimpin tim menyusun strategi terpadu.',
+ data:'Hujan 240 mm. Sungai siaga. Lereng barat jenuh air. Logistik terbatas.',
+ hint:'Gabungkan semuanya: bahaya, keterpaparan, kerentanan, dan kapasitas. Wilayah berkapasitas terendah butuh dukungan paling besar.',
+ R:[['Delta Utara',5,20,4,2,'Dataran banjir di tepi sungai, drainase buruk.'],['Lereng Barat',4,11,4,2,'Lereng curam jenuh air, akses jalan sempit.'],['Kota Tengah',3,45,3,4,'Terpadat, rumah sakit utama, akses baik.'],['Pesisir Selatan',4,28,5,1,'Banyak kelompok rentan, tanpa fasilitas kesehatan, akses terbatas.']],
+ D:[['Program mitigasi terpadu: peringatan dini, jalur evakuasi, dan pos kesehatan di wilayah paling rentan',20,1,'Mengurangi kerentanan di jangka panjang dan menutup kesenjangan kapasitas.'],['Perkuat Kota Tengah saja',12,.3,'Memperbesar kapasitas wilayah yang sudah kuat.'],['Hanya pembagian logistik tanpa mitigasi',5,.5,'Menolong sesaat, tidak mengubah kerentanan.']],dq:'Pilih program mitigasi jangka panjang'}];
+const RANK=[[90,'Disaster Management Expert'],[80,'Senior GeoRescue Officer'],[70,'GeoRescue Specialist'],[60,'Junior GeoRescue Officer'],[0,'Mission Trainee']];
+const rk=s=>RANK.find(r=>s>=r[0])[1];
+const need=r=>r[1]*r[3]*Math.sqrt(r[2])*(6-r[4])/5;
+const tcls=L=>{const n=L.R.map(need),m=Math.max(...n);return n.map(x=>{x/=m;return x<.3?0:x<.55?1:x<.8?2:3})};
+let SV={done:{},notes:{}};try{SV=JSON.parse(localStorage.getItem('georescue')||'')||SV}catch(e){}
+SV.done=SV.done||{};SV.notes=SV.notes||{};
+const save=()=>{try{localStorage.setItem('georescue',JSON.stringify(SV))}catch(e){}};
+let S={scr:'home',lv:0,sel:0,rate:[null,null,null,null],alloc:[0,0,0,0],dec:null,hint:0,layer:'pop',res:null,modal:null,err:''};
+const $=id=>document.getElementById(id),L=()=>LV[S.lv],pool=()=>100-(S.dec==null?0:L().D[S.dec][1]);
+const avail=i=>i==0||SV.done[i-1]!=null;
+const tot=()=>Object.keys(SV.done).reduce((a,k)=>a+SV.done[k],0);
+const avg=()=>{const k=Object.keys(SV.done);return k.length?Math.round(tot()/k.length):0};
+function go(s,lv){if(lv!=null){S.lv=lv;S.sel=0;S.rate=[null,null,null,null];S.alloc=[0,0,0,0];S.dec=null;S.hint=0;S.res=null;S.err=''}S.scr=s;S.modal=null;draw();scrollTo(0,0)}
+function map(show){const l=L(),t=tcls(l);let d='';
+ const fe={f:'<path d="M390 20 C300 70 220 60 190 135 S210 200 200 248" stroke="#3b9cff" stroke-width="7" fill="none" opacity=".8"/>',l:'<ellipse cx="90" cy="70" rx="70" ry="45" fill="none" stroke="#9db3d3" opacity=".5"/><ellipse cx="90" cy="70" rx="40" ry="25" fill="none" stroke="#9db3d3" opacity=".5"/><ellipse cx="330" cy="200" rx="50" ry="30" fill="none" stroke="#9db3d3" opacity=".4"/>',q:'<path d="M10 200 L150 140 L260 160 L390 70" stroke="#ff8a1f" stroke-width="3" stroke-dasharray="8 5" fill="none"/>',v:'<polygon points="300,40 330,100 270,100" fill="#8a4b2a" stroke="none" style="pointer-events:none"/><path d="M300 100 C290 160 230 200 215 245" stroke="#3b9cff" stroke-width="5" fill="none" opacity=".7"/>'};
+ const feat=(fe[l.f]||'')+(l.f=='fl'?fe.f+fe.l:'');
+ const poly=POLY.map((p,i)=>{const r=l.R[i];let fill='#17386a',op=.75;
+  if(S.layer=='pop'){fill='#3b9cff';op=.25+Math.min(.65,r[2]/50)}
+  else if(S.layer=='topo'){fill=['#2f6f4f','#4f8f5f','#9b8f50','#a8693a','#7a4a2e'][Math.min(4,r[1]-1)];op=.8}
+  else{const c=show?t[i]:S.rate[i];fill=c==null?'#34507d':CC[c]}
+  return `<polygon points="${p}" fill="${fill}" fill-opacity="${op}" class="${S.sel==i?'sel':''}" onclick="S.sel=${i};draw()"/>`}).join('');
+ const lab=[[100,70],[295,65],[100,190],[300,190]].map((p,i)=>`<text x="${p[0]}" y="${p[1]}" fill="#fff" font-size="11" text-anchor="middle" style="pointer-events:none">${l.R[i][0]}</text>`).join('');
+ const fc=[[60,40],[330,40],[60,220],[350,215]].map((p,i)=>`<text x="${p[0]}" y="${p[1]}" font-size="13" style="pointer-events:none">${['H','S','P','S'][0]?['','\u271A','\u2302','\u271A'][i]:''}</text>`).join('');
+ return `<svg class="map" viewBox="0 0 400 260" role="img" aria-label="Peta simulasi ${l.loc}">${poly}${feat.replace(/<path/g,'<path style="pointer-events:none"').replace(/<ellipse/g,'<ellipse style="pointer-events:none"')}${lab}</svg>`}
+function legend(){return `<div class="mu" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">${CL.map((c,i)=>`<span><b style="color:${CC[i]}">&#9632;</b> ${c}</span>`).join('')}</div><p class="mu">Peta fiktif untuk pembelajaran, bukan peta bahaya resmi.</p>`}
+function info(i,full){const l=L(),r=l.R[i];return `<div class="card"><h3>${r[0]}</h3><p class="mu" style="margin:0 0 6px">${r[5]}</p>
+<table><tr><th>Bahaya</th><td>${r[1]}/5</td><th>Penduduk</th><td>${r[2]} ribu</td></tr><tr><th>Kerentanan</th><td>${r[3]}/5</td><th>Kapasitas</th><td>${r[4]}/5</td></tr></table></div>`}
+function layers(){return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${[['pop','Penduduk'],['topo','Topografi/bahaya fisik'],['risk','Risiko']].map(a=>`<button class="${S.layer==a[0]?'pr':''}" onclick="S.layer='${a[0]}';draw()">${a[1]}</button>`).join('')}</div>`}
+function topbar(){const a=avg();return `<div class="top"><b>Geo<i>Rescue</i>: Mission Earth</b><span class="tag">${rk(a)}</span><span class="tag">Skor ${tot()}</span><button onclick="go('dash')">Dashboard</button><button onclick="S.modal='how';draw()">How to play</button></div>`}
+function home(){return `<div class="w hero"><svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="#17386a" stroke="#3b9cff" stroke-width="3"/><path d="M20 60h80M60 8c-30 30-30 74 0 104M60 8c30 30 30 74 0 104" stroke="#3b9cff" fill="none"/><circle cx="82" cy="40" r="9" fill="#ff8a1f"/></svg>
+<h1>GeoRescue: Mission Earth</h1><p style="color:var(--or);font-weight:700">Analyze the Risk, Make the Decision, Save the Community!</p>
+<div class="card" style="max-width:640px;margin:16px auto;text-align:left"><b>Welcome, GeoRescue Team!</b><p class="mu">Berbagai wilayah menghadapi ancaman bencana. Tugasmu bukan sekadar menghadapi bencana, tetapi memahami wilayah, mengidentifikasi risiko, menyusun strategi mitigasi, dan menentukan keputusan terbaik. Setiap wilayah berbeda. Setiap keputusan punya konsekuensi. Sumber daya terbatas, waktu terus berjalan.</p><b>Are you ready, GeoRescue Officer?</b></div>
+<button class="pr" onclick="go('dash')" style="font-size:18px;padding:14px 28px">START MISSION</button> <button onclick="S.modal='how';draw()" style="padding:14px 20px">HOW TO PLAY</button>
+<p class="mu" style="margin-top:24px">Semua wilayah dan data adalah simulasi fiktif untuk belajar Geografi. Untuk situasi nyata, ikuti instruksi otoritas kebencanaan setempat.</p></div>`}
+function dash(){const d=Object.keys(SV.done).length;return `<div class="w"><div class="g g3"><div class="card"><div class="mu">Pangkat</div><h3>${rk(avg())}</h3></div><div class="card"><div class="mu">Misi selesai</div><div class="big">${d}/5</div></div><div class="card"><div class="mu">Resource Points per misi</div><div class="big">100</div></div></div>
+<div class="bar" style="margin:6px 0"><i style="width:${d*20}%"></i></div>
+<h2>Mission Center</h2><div class="g g3">${LV.map((l,i)=>{const a=avail(i),dn=SV.done[i]!=null;return `<div class="card ${a?'':'lock'}"><span class="tag">Level ${i+1} &middot; ${dn?'Completed':a?'Available':'Locked'}</span><h3>${l.n}</h3><p class="mu">${l.h}, ${l.loc}. ${l.story.slice(0,90)}...</p>${dn?`<div class="mu">Skor terbaik ${SV.done[i]} &middot; Badge: ${l.badge}</div>`:''}<button class="${a&&!dn?'pr':''}" ${a?'':'disabled'} onclick="go('alert',${i})">${dn?'Main lagi':a?'Mulai misi':'Terkunci'}</button></div>`}).join('')}</div>
+${d?`<h2>Mission Report</h2><div class="card">${Object.keys(SV.done).map(k=>`<div>Level ${+k+1}: ${LV[k].n} <b>${SV.done[k]}</b></div>`).join('')}</div>`:''}
+<button onclick="if(confirm('Hapus semua progres?')){SV={done:{},notes:{}};save();draw()}">Reset progres</button></div>`}
+function stages(n){return `<div class="mu" style="margin:8px 0">${['Alert','Analyze','Decision','Simulate','Evaluation'].map((s,i)=>i==n?`<b style="color:var(--or)">${s}</b>`:s).join(' &rarr; ')}</div>`}
+function alertS(){const l=L();return `<div class="w">${stages(0)}<h2>Stage 1: Disaster Alert &mdash; ${l.n}</h2><div class="g g2"><div class="card rd"><span class="tag">${l.h}</span> <span class="tag">${l.loc}</span><p>${l.story}</p><p class="mu"><b>Data awal:</b> ${l.data}</p><p><b>Tujuan:</b> menilai risiko empat kawasan, memilih satu program, dan membagi sumber daya secara efektif.</p><p class="mu">Sumber daya: 100 Resource Points. Waktu simulasi: 72 jam skenario.</p><button class="pr" onclick="go('analyze')">Masuk Risk Analysis Room</button></div><div class="card">${layers()}${map(false)}${legend()}</div></div></div>`}
+function analyze(){const l=L(),ok=S.rate.every(x=>x!=null);return `<div class="w">${stages(1)}<h2>Stage 2: Risk Analysis Room</h2><p class="mu">Risiko dipengaruhi bahaya, keterpaparan (penduduk), kerentanan, dan kapasitas. Model ini penyederhanaan belajar, bukan pengukuran risiko resmi. Klik wilayah di peta untuk melihat data.</p>
+<div class="g g2"><div class="card">${layers()}${map(false)}${legend()}</div><div>${info(S.sel)}<div class="card"><h3>Tingkat risiko menurut analisismu</h3>${l.R.map((r,i)=>`<div style="margin:6px 0">${r[0]}<select onchange="S.rate[${i}]=this.value===''?null:+this.value;S.err='';draw()"><option value="">Pilih tingkat risiko</option>${CL.map((c,j)=>`<option value="${j}" ${S.rate[i]===j?'selected':''}>${c}</option>`).join('')}</select></div>`).join('')}
+<button onclick="S.hint=Math.min(3,S.hint+1);draw()">Petunjuk (${S.hint}/3)</button>${S.hint?`<p class="mu">${['Bandingkan semua faktor: bahaya, penduduk, kerentanan, dan kapasitas. Kapasitas rendah menaikkan risiko.',l.hint,'Wilayah dengan bahaya tinggi, penduduk banyak, kerentanan tinggi, dan kapasitas rendah adalah yang paling berisiko.'].slice(0,S.hint).join(' ')}</p>`:''}
+<div><button class="pr" ${ok?'':'disabled'} onclick="go('decide')">Ke Decision Center</button></div></div></div></div>${nb()}</div>`}
+function nb(){return `<div class="card"><h3>GeoRescue Notebook</h3><textarea rows="3" placeholder="Catat temuan geografis dan alasan keputusanmu" oninput="SV.notes[S.lv]=this.value;save()">${SV.notes[S.lv]||''}</textarea></div>`}
+function decide(){const l=L(),p=pool(),su=S.alloc.reduce((a,b)=>a+b,0);return `<div class="w">${stages(2)}<h2>Stage 3: Decision Center</h2><div class="g g2"><div class="card"><h3>${l.dq}</h3>${l.D.map((d,i)=>`<label class="card" style="display:block;cursor:pointer;${S.dec==i?'border-color:var(--or)':''}"><input type="radio" name="d" ${S.dec==i?'checked':''} onchange="S.dec=${i};S.alloc=[0,0,0,0];draw()"> ${d[0]}<div class="mu">Biaya ${d[1]} Resource Points</div></label>`).join('')}</div>
+<div class="card"><h3>Resource Allocation</h3>${S.dec==null?'<p class="mu">Pilih keputusan dulu. Biayanya mengurangi sumber daya.</p>':`<p>Tersedia untuk alokasi: <b>${p}</b> poin</p>${l.R.map((r,i)=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${r[0]}</span><b id="v${i}">${S.alloc[i]}</b></div><input type="range" min="0" max="${p}" value="${S.alloc[i]}" aria-label="${r[0]}" oninput="S.alloc[${i}]=+this.value;upd()"></div>`).join('')}<div style="display:flex;justify-content:space-between"><span class="mu">Total alokasi</span><b id="tt"></b></div><div class="bar"><i id="tb"></i></div><p id="er" class="mu" style="color:var(--rd)"></p><button class="pr" id="go" onclick="simulate()">Jalankan simulasi</button>`}</div></div>${nb()}</div>`}
+function upd(){const p=pool(),su=S.alloc.reduce((a,b)=>a+b,0);S.alloc.forEach((v,i)=>$('v'+i).textContent=v);$('tt').textContent=su+'/'+p;$('tb').style.width=Math.min(100,su/p*100)+'%';$('tb').style.background=su>p?'var(--rd)':'var(--bl)';$('er').textContent=su>p?'Melebihi anggaran sebanyak '+(su-p)+' poin':'';$('go').disabled=su>p||su==0}
+function simulate(){const l=L(),n=l.R.map(need),sn=n.reduce((a,b)=>a+b,0),sh=n.map(x=>x/sn),p=pool(),a=S.alloc,sa=a.reduce((x,y)=>x+y,0),q=l.D[S.dec][2],t=tcls(l);
+ const f=a.map((v,i)=>Math.min(1,v/(sh[i]*p*1.2))*(.8+.2*q));
+ const A=S.rate.reduce((s,r,i)=>s+(1-Math.abs(r-t[i])/3),0)/4*100;
+ const mA=sa/4,mN=sn/4;let cv=0,va=0,vn=0;a.forEach((v,i)=>{cv+=(v-mA)*(n[i]-mN);va+=(v-mA)**2;vn+=(n[i]-mN)**2});
+ const P=va&&vn?Math.max(0,(cv/Math.sqrt(va*vn)+1)/2*100*(cv>0?1:0)+(cv>0?0:20)):0;
+ const E=Math.max(0,(1-.5*a.reduce((s,v,i)=>s+Math.abs(v/sa-sh[i]),0)))*Math.min(1,sa/p)*(.85+.15*q)*100;
+ const w=l.R.map(r=>r[3]*r[2]),Vn=f.reduce((s,x,i)=>s+x*w[i],0)/w.reduce((x,y)=>x+y,0)*100;
+ const T=Math.round(.3*A+.25*P+.25*E+.2*Vn);
+ S.res={f,sh,A:Math.round(A),P:Math.round(P),E:Math.round(E),V:Math.round(Vn),T,t,used:sa+l.D[S.dec][1]};
+ if(SV.done[S.lv]==null||SV.done[S.lv]<T){SV.done[S.lv]=T;save()}
+ go('sim')}
+function sim(){const l=L(),r=S.res;return `<div class="w">${stages(3)}<h2>Stage 4: Consequence Simulator</h2><p class="mu">Setiap bar menunjukkan kebutuhan kawasan yang terpenuhi akibat alokasimu, dibanding bagian ideal berdasarkan risiko dan kerentanan.</p><div class="g g2"><div class="card">${l.R.map((x,i)=>{const pc=Math.round(r.f[i]*100);return `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${x[0]} <span class="tag" style="color:${CC[r.t[i]]}">${CL[r.t[i]]}</span></span><b>${pc}% terpenuhi</b></div><div class="bar"><i id="b${i}" style="width:0;background:${pc>=70?'var(--ok)':pc>=40?'var(--y)':'var(--rd)'}"></i></div><div class="mu">Alokasi ${S.alloc[i]} poin &middot; ideal sekitar ${Math.round(r.sh[i]*pool())} poin &middot; belum terpenuhi ${100-pc}%</div></div>`}).join('')}<div class="mu">Resource Points terpakai: ${r.used}/100 &middot; sisa ${100-r.used}</div></div><div class="card"><h3>Peta perubahan kondisi</h3>${map(true)}${legend()}<p class="mu">Warna menunjukkan klasifikasi risiko sebenarnya menurut data kasus.</p></div></div><button class="pr" onclick="go('report')">Lihat evaluasi</button></div>`}
+function report(){const l=L(),r=S.res;const C=[['Ketepatan analisis geografis',r.A,30],['Penentuan prioritas wilayah',r.P,25],['Efektivitas alokasi sumber daya',r.E,25],['Pertimbangan kerentanan',r.V,20]];const wk=C.slice().sort((a,b)=>a[1]-b[1])[0][0];const d=l.D[S.dec];
+ const Q=['Mengapa wilayah tersebut menjadi prioritas?','Bagaimana kondisi geografis memengaruhi tingkat risiko?','Mengapa keputusanmu menghasilkan konsekuensi tersebut?','Bagaimana strategi dapat diperbaiki?','Apa hubungan kerentanan dan efektivitas penanganan?'];
+ const rf=(SV.notes['r'+S.lv]||[]);
+ return `<div class="w">${stages(4)}<h2>Stage 5: Mission Report</h2><div class="g g2"><div class="card"><div class="big">${r.T}</div><b>${rk(r.T)}</b>${r.T>=70?`<p><span class="tag">Badge: ${l.badge}</span></p>`:'<p class="mu">Capai skor 70 untuk badge level ini.</p>'}${C.map(c=>`<div style="margin:6px 0">${c[0]} (${c[2]}%)<div class="bar"><i style="width:${c[1]}%"></i></div></div>`).join('')}<p class="mu">Aspek yang perlu diperbaiki: ${wk.toLowerCase()}.</p></div>
+<div class="card"><h3>Keputusan dan konsekuensi</h3><p>${d[0]}</p><p class="mu">${d[3]}</p><table>${l.R.map((x,i)=>`<tr><td>${x[0]}</td><td>Risiko sebenarnya: <b style="color:${CC[r.t[i]]}">${CL[r.t[i]]}</b></td><td>Analisismu: ${CL[S.rate[i]]}</td></tr>`).join('')}</table><p class="mu">${r.A<75?'Ada kawasan yang tingkat risikonya kurang tepat. Hubungkan bahaya fisik, jumlah penduduk, kerentanan, dan kapasitas.':'Analisis risikomu sudah sesuai karakter wilayah.'} ${r.P<70?'Alokasi belum mengikuti urutan kebutuhan: kawasan berisiko, rentan, dan berkapasitas rendah perlu bagian lebih besar.':'Alokasimu mengikuti urutan kebutuhan antarkawasan.'}</p></div></div>
+<div class="card"><h3>Learning Reflection</h3>${Q.map((q,i)=>`<div style="margin:8px 0">${q}<textarea rows="2" oninput="(SV.notes['r${S.lv}']=SV.notes['r${S.lv}']||[])[${i}]=this.value;save()">${rf[i]||''}</textarea></div>`).join('')}</div>
+<button onclick="go('analyze',S.lv)">Ulangi misi</button> ${S.lv<4?`<button class="pr" onclick="go('alert',${S.lv+1})">Level berikutnya</button>`:''} <button onclick="go('dash')">Dashboard</button></div>`}
+function modal(){if(!S.modal)return'';return `<div class="modal" onclick="if(event.target===this){S.modal=null;draw()}"><div><h2>How to play</h2><ol><li><b>Alert:</b> baca kasus dan tujuan misi.</li><li><b>Analyze:</b> klik kawasan di peta, baca data bahaya, penduduk, kerentanan, dan kapasitas, lalu nilai tingkat risikonya.</li><li><b>Decision:</b> pilih satu program (ada biayanya) dan bagi sisa Resource Points.</li><li><b>Simulate:</b> lihat berapa kebutuhan tiap kawasan terpenuhi.</li><li><b>Evaluation:</b> skor 0-100 dari analisis (30%), prioritas (25%), alokasi (25%), dan kerentanan (20%).</li></ol><p class="mu">Semua data fiktif untuk pembelajaran, bukan peta bahaya resmi. Dalam situasi nyata, ikuti informasi otoritas kebencanaan setempat.</p><button class="pr" onclick="S.modal=null;draw()">Mengerti</button></div></div>`}
+function draw(){const V={home,dash,alert:alertS,analyze,decide,sim,report};$('app').innerHTML=(S.scr=='home'?'':topbar())+V[S.scr]()+modal();if(S.scr=='decide'&&S.dec!=null)upd();if(S.scr=='sim')setTimeout(()=>S.res.f.forEach((x,i)=>{const b=$('b'+i);if(b)b.style.width=Math.round(x*100)+'%'}),60)}
+draw();
+</script></body></html>
